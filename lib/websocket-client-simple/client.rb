@@ -45,17 +45,9 @@ module WebSocket
           @thread = Thread.new do
             while !@closed do
               begin
-                # Read a byte at a time until the handshake is finished
-                # Then read in 8KiB chunks
-                recv_data = if @handshaked
-                              @socket.readpartial(8192)
-                            else
-                              @socket.getc
-                            end
-                # if recv_data is nil, the socket is closed
-                if recv_data.nil?
-                  close
-                  break
+                unless recv_data = @socket.getc
+                  sleep 1
+                  next
                 end
                 unless @handshaked
                   @handshake << recv_data
@@ -64,11 +56,9 @@ module WebSocket
                     emit :open
                   end
                 else
-                  recv_data.each_byte do |byte|
-                    frame << byte.chr
-                    while msg = frame.next
-                      emit :message, msg
-                    end
+                  frame << recv_data
+                  while msg = frame.next
+                    emit :message, msg
                   end
                 end
               rescue => e
