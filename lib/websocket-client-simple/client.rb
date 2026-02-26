@@ -48,7 +48,11 @@ module WebSocket
                 # Read a byte at a time until the handshake is finished
                 # Then read in 8KiB chunks
                 recv_data = if @handshaked
-                              @socket.readpartial(8192)
+                              begin
+                                @socket.readpartial(8192)
+                              rescue EOFError
+                                nil
+                              end
                             else
                               @socket.getc
                             end
